@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>带炫酷特效的时钟问答游戏</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f9f9f9;
+            font-family: Arial, sans-serif;
+            padding: 10px;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            position: relative;
+        }
+        .time-label {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #333;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: none; /* 隐藏顶部时间数字框 */
+        }
+        .clock {
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background-color: white;
+            position: relative;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            border: 1px solid #eee;
+            margin: 20px 0;
+        }
+        /* 数字刻度 - 显示时钟上的数字 */
+        .clock-number {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            text-align: center;
+            line-height: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+        /* 小时刻度线 */
+        .hour-mark {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-origin: center;
+            z-index: 4;
+        }
+        .hour-mark::after {
+            content: '';
+            position: absolute;
+            top: 53px;
+            left: 50%;
+            width: 5px;
+            height: 18px;
+            background-color: #333;
+            transform: translateX(-50%);
+        }
+        /* 分钟刻度线 */
+        .minute-mark {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-origin: center;
+            z-index: 4;
+        }
+        .minute-mark::after {
+            content: '';
+            position: absolute;
+            top: 53px;
+            left: 50%;
+            width: 2px;
+            height: 10px;
+            background-color: #999;
+            transform: translateX(-50%);
+        }
+        /* 指针样式 */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 10px;
+            z-index: 10;
+            transition: transform 0.1s ease-out;
+        }
+        .hour-hand {
+            width: 10px;
+            height: 75px;
+            margin-left: -5px;
+            background-color: #333;
+            cursor: grab;
+        }
+        .hour-hand:active {
+            cursor: grabbing;
+            background-color: #111;
+        }
+        .minute-hand {
+            width: 6px;
+            height: 120px;
+            margin-left: -3px;
+            background-color: #555;
+            cursor: grab;
+        }
+        .minute-hand:active {
+            cursor: grabbing;
+            background-color: #333;
+        }
+        .center-dot {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #ff5252;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+        
+        /* 选项容器样式 */
+        .options-container {
+            margin-top: 30px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 80%;
+            max-width: 400px;
+        }
+        
+        .options-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+        }
+        
+        .option-btn {
+            padding: 15px 10px;
+            font-size: 24px;
+            background-color: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option-btn:hover {
+            background-color: #f0f0f0;
+            border-color: #aaa;
+        }
+        
+        .option-btn.selected {
+            background-color: #ddd;
+        }
+        
+        /* 恭喜弹窗样式 */
+        .congrats-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            overflow: hidden;
+        }
+        
+        .congrats-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            animation: popIn 0.5s;
+            position: relative;
+            z-index: 101;
+        }
+        
+        .congrats-title {
+            font-size: 36px;
+            color: #4CAF50;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+            animation: pulse 1.5s infinite;
+        }
+        
+        /* 错误提示特效 */
+        .error-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .error-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            animation: shake 0.5s;
+        }
+        
+        .error-title {
+            font-size: 36px;
+            color: #f44336;
+            margin-bottom: 20px;
+        }
+        
+        /* 按钮样式 */
+        .try-again-btn, .next-btn {
+            padding: 10px 20px;
+            font-size: 18px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        
+        .try-again-btn:hover, .next-btn:hover {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+        
+        /* 烟花特效样式 */
+        .firework {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            z-index: 100;
+            opacity: 0;
+        }
+        
+        .firework-particle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+        }
+        
+        /* 烟花闪光效果 */
+        .firework-flash {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            z-index: 99;
+        }
+        
+        /* 小鸟特效样式 */
+        .bird {
+            position: absolute;
+            width: 30px;
+            height: 20px;
+            background-color: #333;
+            border-radius: 50% 50% 30% 30%;
+            z-index: 100;
+            opacity: 0;
+        }
+        
+        .bird::before, .bird::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 10px;
+            background-color: #333;
+            border-radius: 50%;
+            top: 5px;
+        }
+        
+        .bird::before {
+            left: -10px;
+            transform-origin: right center;
+            animation: bird-wing 0.3s infinite alternate;
+        }
+        
+        .bird::after {
+            right: -10px;
+            transform-origin: left center;
+            animation: bird-wing 0.3s 0.1s infinite alternate;
+        }
+        
+        /* 火箭特效样式 */
+        .rocket {
+            position: absolute;
+            width: 20px;
+            height: 40px;
+            background-color: #f44336;
+            border-radius: 50% 50% 0 0;
+            z-index: 100;
+        }
+        
+        .rocket::before {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 30px;
+            background: linear-gradient(to bottom, #ff9800, #ffeb3b, transparent);
+            border-radius: 50%;
+        }
+        
+        .rocket::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: -10px;
+            width: 40px;
+            height: 5px;
+            background-color: #333;
+            border-radius: 30%;
+        }
+        
+        /* 跑车特效样式 */
+        .car {
+            position: absolute;
+            width: 80px;
+            height: 40px;
+            background-color: #2196f3;
+            border-radius: 10px 20px 5px 5px;
+            z-index: 100;
+        }
+        
+        .car::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            width: 20px;
+            height: 10px;
+            background-color: #bbb;
+            border-radius: 3px 3px 0 0;
+        }
+        
+        .car::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            right: 10px;
+            width: 20px;
+            height: 10px;
+            background-color: #bbb;
+            border-radius: 3px 3px 0 0;
+        }
+        
+        .car-wheel {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background-color: #333;
+            border-radius: 50%;
+            bottom: -5px;
+            border: 2px dashed #666;
+        }
+        
+        .car-wheel.front {
+            left: 10px;
+        }
+        
+        .car-wheel.rear {
+            right: 10px;
+        }
+        
+        /* 动画定义 */
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        /* 烟花发射动画 */
+        @keyframes launch {
+            0% {
+                bottom: 0;
+                opacity: 1;
+            }
+            100% {
+                bottom: var(--target-y);
+                left: var(--target-x);
+                opacity: 1;
+            }
+        }
+        
+        /* 烟花爆炸动画 */
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                transform: scale(var(--scale));
+                opacity: 0;
+            }
+        }
+        
+        /* 烟花闪光动画 */
+        @keyframes flash {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.5);
+                opacity: 0;
+            }
+        }
+        
+        /* 小鸟飞行动画 */
+        @keyframes fly {
+            0% {
+                left: -50px;
+                top: var(--start-y);
+                opacity: 1;
+                transform: scale(0.8) rotate(0deg);
+            }
+            25% {
+                top: calc(var(--start-y) - 30px);
+                transform: scale(0.8) rotate(-5deg);
+            }
+            50% {
+                top: var(--start-y);
+                transform: scale(0.8) rotate(0deg);
+            }
+            75% {
+                top: calc(var(--start-y) - 20px);
+                transform: scale(0.8) rotate(5deg);
+            }
+            100% {
+                left: calc(100% + 50px);
+                top: var(--start-y);
+                opacity: 1;
+                transform: scale(0.8) rotate(0deg);
+            }
+        }
+        
+        /* 火箭飞行动画 */
+        @keyframes rocket-fly {
+            0% {
+                bottom: -100px;
+                left: var(--start-x);
+                opacity: 1;
+                transform: rotate(0deg);
+            }
+            100% {
+                bottom: 120%;
+                left: calc(var(--start-x) + var(--dx));
+                opacity: 0;
+                transform: rotate(20deg);
+            }
+        }
+        
+        /* 跑车行驶动画 */
+        @keyframes car-drive {
+            0% {
+                left: -100px;
+                bottom: 50px;
+                opacity: 1;
+            }
+            100% {
+                left: 120%;
+                bottom: 50px;
+                opacity: 1;
+            }
+        }
+        
+        @keyframes bird-wing {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(45deg); }
+        }
+
+        @media (max-width: 450px) {
+            .clock {
+                width: 300px;
+                height: 300px;
+            }
+            .hour-hand {
+                height: 55px;
+            }
+            .minute-hand {
+                height: 90px;
+            }
+            .clock-number {
+                font-size: 20px;
+                width: 40px;
+                height: 40px;
+                line-height: 40px;
+            }
+            .hour-mark::after, .minute-mark::after {
+                top: 43px;
+            }
+            
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .congrats-title, .error-title {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 隐藏顶部时间数字框 -->
+    <div class="time-label" id="timeLabel">12:00</div>
+    <div class="clock" id="clock">
+        <div class="hand hour-hand" id="hourHand"></div>
+        <div class="hand minute-hand" id="minuteHand"></div>
+        <div class="center-dot"></div>
+    </div>
+    
+    <!-- 选项容器 -->
+    <div class="options-container" id="optionsContainer">
+        <div class="options-title">请选择正确的时间：</div>
+        <div class="options-grid" id="optionsGrid"></div>
+    </div>
+    
+    <!-- 恭喜弹窗 -->
+    <div class="congrats-modal" id="congratsModal">
+        <div class="congrats-content">
+            <div class="congrats-title">恭喜你答对了！</div>
+            <p>正确时间是: <span id="correctTime"></span></p>
+            <button class="next-btn" id="nextBtn">再来一次</button>
+        </div>
+    </div>
+    
+    <!-- 错误提示弹窗 -->
+    <div class="error-modal" id="errorModal">
+        <div class="error-content">
+            <div class="error-title">答错了哦！</div>
+            <p>正确时间是: <span id="wrongCorrectTime"></span></p>
+            <button class="try-again-btn" id="tryAgainBtn">再试一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 获取元素
+        const clock = document.getElementById('clock');
+        const hourHand = document.getElementById('hourHand');
+        const minuteHand = document.getElementById('minuteHand');
+        const timeLabel = document.getElementById('timeLabel');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const optionsGrid = document.getElementById('optionsGrid');
+        const congratsModal = document.getElementById('congratsModal');
+        const errorModal = document.getElementById('errorModal');
+        const correctTimeEl = document.getElementById('correctTime');
+        const wrongCorrectTimeEl = document.getElementById('wrongCorrectTime');
+        const nextBtn = document.getElementById('nextBtn');
+        const tryAgainBtn = document.getElementById('tryAgainBtn');
+        
+        // 初始化时钟尺寸信息
+        let clockRect = clock.getBoundingClientRect();
+        let clockRadius = clockRect.width / 2;
+        let numberRadius = clockRadius - 30;
+
+        // 初始化时间
+        let hours = 12;
+        let minutes = 0;
+        let correctTime = '';
+        
+        // 窗口大小变化时重新计算时钟尺寸
+        window.addEventListener('resize', () => {
+            clockRect = clock.getBoundingClientRect();
+            clockRadius = clockRect.width / 2;
+            numberRadius = clockRadius - 30;
+        });
+
+        // 生成1-12数字刻度（显示时钟上的数字）
+        const numbers = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        numbers.forEach((num, index) => {
+            const angle = (index * 30) * Math.PI / 180;
+            const numberEl = document.createElement('div');
+            numberEl.className = 'clock-number';
+            numberEl.textContent = num;
+
+            const x = clockRadius + numberRadius * Math.sin(angle);
+            const y = clockRadius - numberRadius * Math.cos(angle);
+            numberEl.style.left = `${x}px`;
+            numberEl.style.top = `${y}px`;
+
+            clock.appendChild(numberEl);
+        });
+
+        // 生成小时刻度线
+        for (let i = 0; i < 12; i++) {
+            const mark = document.createElement('div');
+            mark.className = 'hour-mark';
+            mark.style.transform = `rotate(${i * 30}deg)`;
+            clock.appendChild(mark);
+        }
+
+        // 生成分钟刻度线（每1分钟一个刻度）
+        for (let i = 0; i < 60; i++) {
+            if (i % 5 !== 0) { // 小时刻度已经单独生成，这里只生成纯分钟刻度
+                const mark = document.createElement('div');
+                mark.className = 'minute-mark';
+                mark.style.transform = `rotate(${i * 6}deg)`;
+                clock.appendChild(mark);
+            }
+        }
+
+        // 更新时钟显示
+        function updateClock() {
+            const hourAngle = (hours % 12) * 30 + (minutes * 0.5);
+            const minuteAngle = minutes * 6;
+
+            hourHand.style.transform = `rotate(${hourAngle}deg)`;
+            minuteHand.style.transform = `rotate(${minuteAngle}deg)`;
+
+            const displayHour = hours % 12 || 12;
+            const formattedHour = displayHour.toString().padStart(2, '0');
+            const formattedMinute = minutes.toString().padStart(2, '0');
+            timeLabel.textContent = `${formattedHour}:${formattedMinute}`;
+        }
+
+        // 生成选项
+        function generateOptions() {
+            // 清空现有选项
+            optionsGrid.innerHTML = '';
+            
+            // 保存正确时间
+            const displayHour = hours % 12 || 12;
+            const formattedHour = displayHour.toString().padStart(2, '0');
+            const formattedMinute = minutes.toString().padStart(2, '0');
+            correctTime = `${formattedHour}:${formattedMinute}`;
+            
+            // 创建选项数组，先加入正确答案
+            const options = [correctTime];
+            
+            // 生成3个相似的干扰选项
+            while (options.length < 4) {
+                // 随机生成接近正确时间的干扰项
+                let hourVariation = Math.floor(Math.random() * 3) - 1; // -1, 0, 1
+                let minuteVariation = Math.floor(Math.random() * 15) - 7; // -7 到 7 之间
+                
+                // 避免生成完全相同的选项
+                if (hourVariation === 0 && minuteVariation === 0) continue;
+                
+                // 计算干扰时间
+                let newHour = (hours + hourVariation) % 12;
+                if (newHour <= 0) newHour += 12;
+                
+                let newMinute = minutes + minuteVariation;
+                if (newMinute < 0) {
+                    newMinute += 60;
+                    newHour = (newHour - 1) % 12;
+                    if (newHour <= 0) newHour += 12;
+                } else if (newMinute >= 60) {
+                    newMinute -= 60;
+                    newHour = (newHour + 1) % 12;
+                    if (newHour === 0) newHour = 12;
+                }
+                
+                // 格式化干扰时间
+                const formattedNewHour = newHour.toString().padStart(2, '0');
+                const formattedNewMinute = newMinute.toString().padStart(2, '0');
+                const optionTime = `${formattedNewHour}:${formattedNewMinute}`;
+                
+                // 确保选项不重复
+                if (!options.includes(optionTime)) {
+                    options.push(optionTime);
+                }
+            }
+            
+            // 打乱选项顺序
+            options.sort(() => Math.random() - 0.5);
+            
+            // 创建选项按钮
+            options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.dataset.time = option;
+                
+                // 添加点击事件
+                btn.addEventListener('click', () => {
+                    // 添加选中效果
+                    btn.classList.add('selected');
+                    // 检查答案
+                    setTimeout(() => checkAnswer(btn), 300);
+                });
+                
+                optionsGrid.appendChild(btn);
+            });
+            
+            // 显示选项容器
+            optionsContainer.style.display = 'flex';
+        }
+        
+        // 检查答案
+        function checkAnswer(btn) {
+            // 禁用所有选项按钮
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            
+            // 判断答案是否正确
+            if (btn.dataset.time === correctTime) {
+                // 显示恭喜弹窗
+                setTimeout(() => showCongrats(), 300);
+            } else {
+                // 显示错误提示
+                setTimeout(() => showError(), 300);
+            }
+        }
+        
+        // 特效管理函数 - 随机选择并显示多种特效
+        function showRandomEffects() {
+            // 特效列表
+            const effects = [
+                createFireworks,
+                createBird,
+                createRocket,
+                createCar
+            ];
+            
+            // 随机选择3-4种特效
+            const numEffects = Math.floor(Math.random() * 2) + 3;
+            const selectedEffects = [];
+            
+            // 确保不重复选择同一种特效
+            while (selectedEffects.length < numEffects) {
+                const randomIndex = Math.floor(Math.random() * effects.length);
+                if (!selectedEffects.includes(randomIndex)) {
+                    selectedEffects.push(randomIndex);
+                }
+            }
+            
+            // 依次显示选中的特效，添加一点延迟使效果更有层次感
+            selectedEffects.forEach((index, i) => {
+                setTimeout(() => {
+                    effects[index]();
+                }, i * 500);
+            });
+        }
+        
+        // 烟花颜色组合 - 模拟真实烟花的色彩搭配
+        const fireworkColorSchemes = [
+            // 红色系烟花
+            ['#ff3333', '#ff6666', '#ff9999', '#ffcccc', '#ffffff'],
+            // 蓝色系烟花
+            ['#3333ff', '#6666ff', '#9999ff', '#ccccff', '#ffffff'],
+            // 绿色系烟花
+            ['#33cc33', '#66dd66', '#99ee99', '#ccffcc', '#ffffff'],
+            // 黄色系烟花
+            ['#ffcc00', '#ffee66', '#ffff99', '#ffffcc', '#ffffff'],
+            // 紫色系烟花
+            ['#9933ff', '#bb66ff', '#dd99ff', '#eebbff', '#ffffff'],
+            // 混合色烟花
+            ['#ff3366', '#3366ff', '#33cc33', '#ffcc00', '#ffffff'],
+            // 橙红色系烟花
+            ['#ff6600', '#ff9933', '#ffcc66', '#ffee99', '#ffffff']
+        ];
+        
+        // 烟花形状生成函数
+        function getParticlePosition(shape, index, total, explosionSize) {
+            let angle, distance;
+            
+            switch(shape) {
+                case 'star':
+                    // 星形烟花 - 8个主要方向有更多粒子
+                    const points = 8;
+                    const mainAngle = (index % points) * (Math.PI * 2 / points);
+                    const variance = (Math.random() - 0.5) * 0.5; // 角度变化
+                    angle = mainAngle + variance;
+                    distance = explosionSize * (0.7 + Math.random() * 0.3);
+                    break;
+                    
+                case 'circle':
+                    // 圆形烟花 - 均匀分布
+                    angle = Math.random() * Math.PI * 2;
+                    distance = explosionSize * Math.random();
+                    break;
+                    
+                case 'burst':
+                    // 爆发形烟花 - 中心密集向外扩散
+                    angle = Math.random() * Math.PI * 2;
+                    distance = explosionSize * (0.2 + Math.random() * 0.8);
+                    break;
+                    
+                case 'cascade':
+                    // 瀑布形烟花 - 向下分布更多
+                    angle = Math.PI/2 + (Math.random() - 0.5) * Math.PI; // 主要向下
+                    distance = explosionSize * Math.random();
+                    break;
+                    
+                default:
+                    angle = Math.random() * Math.PI * 2;
+                    distance = explosionSize * Math.random();
+            }
+            
+            return { angle, distance };
+        }
+        
+        // 创建烟花特效
+        function createFireworks() {
+            const numFireworks = 4 + Math.floor(Math.random() * 3); // 4-6个烟花
+            
+            for (let i = 0; i < numFireworks; i++) {
+                setTimeout(() => {
+                    // 随机选择烟花形状
+                    const shapes = ['circle', 'star', 'burst', 'cascade'];
+                    const shape = shapes[Math.floor(Math.random() * shapes.length)];
+                    
+                    // 创建发射的烟花
+                    const firework = document.createElement('div');
+                    firework.className = 'firework';
+                    
+                    // 随机选择颜色方案
+                    const colorScheme = fireworkColorSchemes[Math.floor(Math.random() * fireworkColorSchemes.length)];
+                    const primaryColor = colorScheme[0];
+                    firework.style.backgroundColor = primaryColor;
+                    
+                    // 随机起始位置（底部）
+                    const startX = 30 + (Math.random() * 40); // 30-70%
+                    firework.style.left = `${startX}%`;
+                    firework.style.bottom = '0';
+                    
+                    // 随机目标位置
+                    const targetX = 20 + Math.random() * 60; // 20-80%
+                    const targetY = 20 + Math.random() * 40; // 20-60%
+                    
+                    // 设置CSS变量用于动画
+                    firework.style.setProperty('--target-x', `${targetX}%`);
+                    firework.style.setProperty('--target-y', `${targetY}%`);
+                    
+                    document.body.appendChild(firework);
+                    
+                    // 启动发射动画
+                    const launchDuration = 1000 + Math.random() * 1000; // 1-2秒
+                    firework.style.animation = `launch ${launchDuration}ms linear forwards`;
+                    
+                    // 发射到目标位置后爆炸
+                    setTimeout(() => {
+                        // 移除发射的烟花
+                        firework.remove();
+                        
+                        // 创建爆炸效果，使用选定的形状和颜色方案
+                        createExplosion(targetX, targetY, colorScheme, shape);
+                    }, launchDuration);
+                }, i * 1200);
+            }
+        }
+        
+        // 创建烟花爆炸效果
+        function createExplosion(x, y, colorScheme, shape) {
+            // 根据形状调整粒子数量
+            let baseParticles = 80;
+            if (shape === 'star') baseParticles = 120;
+            if (shape === 'burst') baseParticles = 100;
+            if (shape === 'cascade') baseParticles = 90;
+            
+            const numParticles = baseParticles + Math.floor(Math.random() * 40);
+            const explosionSize = 120 + Math.random() * 80; // 120-200px
+            
+            // 创建闪光效果
+            const flash = document.createElement('div');
+            flash.className = 'firework-flash';
+            flash.style.left = `${x}%`;
+            flash.style.top = `${y}%`;
+            flash.style.animation = `flash 500ms ease-out forwards`;
+            document.body.appendChild(flash);
+            
+            setTimeout(() => flash.remove(), 500);
+            
+            // 创建多个批次的粒子，使爆炸更有层次感
+            const batches = 3;
+            for (let b = 0; b < batches; b++) {
+                setTimeout(() => {
+                    for (let i = 0; i < numParticles / batches; i++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'firework-particle';
+                        
+                        // 随机粒子大小（0.5-4px）
+                        const size = 0.5 + Math.random() * 3.5;
+                        particle.style.width = `${size}px`;
+                        particle.style.height = `${size}px`;
+                        
+                        // 位置
+                        particle.style.left = `${x}%`;
+                        particle.style.top = `${y}%`;
+                        
+                        // 根据粒子大小选择颜色（大粒子用主色，小粒子用亮色）
+                        let colorIndex;
+                        if (size < 1.5) {
+                            // 小粒子用亮色
+                            colorIndex = Math.floor(Math.random() * 2) + colorScheme.length - 2;
+                        } else if (size > 3) {
+                            // 大粒子用主色
+                            colorIndex = 0;
+                        } else {
+                            // 中等粒子用中间色
+                            colorIndex = Math.floor(Math.random() * (colorScheme.length - 1));
+                        }
+                        particle.style.backgroundColor = colorScheme[colorIndex];
+                        
+                        // 根据形状获取粒子位置
+                        const pos = getParticlePosition(shape, i, numParticles, explosionSize);
+                        const angle = pos.angle;
+                        const distance = pos.distance;
+                        
+                        // 计算目标位置
+                        const destX = x + (distance * Math.cos(angle)) / window.innerWidth * 100;
+                        const destY = y + (distance * Math.sin(angle)) / window.innerHeight * 100;
+                        
+                        // 设置动画
+                        const scale = distance / 50;
+                        particle.style.setProperty('--scale', scale);
+                        
+                        // 随机动画持续时间（800-1500ms）
+                        const duration = 800 + Math.random() * 700;
+                        particle.style.animation = `explode ${duration}ms ease-out forwards`;
+                        
+                        // 设置粒子移动轨迹
+                        particle.style.transform = `translate(${destX - x}%, ${destY - y}%)`;
+                        
+                        document.body.appendChild(particle);
+                        
+                        // 动画结束后移除粒子
+                        setTimeout(() => {
+                            particle.remove();
+                        }, duration);
+                    }
+                }, b * 100); // 批次之间的延迟
+            }
+        }
+        
+        // 创建小鸟飞过特效
+        function createBird() {
+            const bird = document.createElement('div');
+            bird.className = 'bird';
+            
+            // 随机起始高度
+            const startY = 10 + Math.random() * 30; // 10-40%
+            bird.style.setProperty('--start-y', `${startY}%`);
+            
+            // 飞行动画
+            const duration = 3000 + Math.random() * 2000; // 3-5秒
+            bird.style.animation = `fly ${duration}ms linear forwards`;
+            
+            document.body.appendChild(bird);
+            
+            // 动画结束后移除
+            setTimeout(() => {
+                bird.remove();
+            }, duration);
+        }
+        
+        // 创建火箭升空特效
+        function createRocket() {
+            const rocket = document.createElement('div');
+            rocket.className = 'rocket';
+            
+            // 随机起始水平位置
+            const startX = 20 + Math.random() * 60; // 20-80%
+            const dx = (Math.random() - 0.5) * 40; // -20到20%的水平偏移
+            
+            rocket.style.setProperty('--start-x', `${startX}%`);
+            rocket.style.setProperty('--dx', `${dx}%`);
+            
+            // 火箭动画
+            const duration = 2000 + Math.random() * 1000; // 2-3秒
+            rocket.style.animation = `rocket-fly ${duration}ms ease-out forwards`;
+            
+            document.body.appendChild(rocket);
+            
+            // 动画结束后移除并爆炸
+            setTimeout(() => {
+                // 火箭消失时创建一个小爆炸
+                const colors = ['#ff6600', '#ff9933', '#ffcc66', '#ffffff'];
+                createExplosion(startX + dx/2, 20, colors, 'burst');
+                rocket.remove();
+            }, duration);
+        }
+        
+        // 创建跑车开过特效
+        function createCar() {
+            const car = document.createElement('div');
+            car.className = 'car';
+            
+            // 随机车颜色
+            const carColors = ['#2196f3', '#f44336', '#4CAF50', '#ff9800', '#9c27b0'];
+            car.style.backgroundColor = carColors[Math.floor(Math.random() * carColors.length)];
+            
+            // 创建车轮
+            const frontWheel = document.createElement('div');
+            frontWheel.className = 'car-wheel front';
+            const rearWheel = document.createElement('div');
+            rearWheel.className = 'car-wheel rear';
+            
+            car.appendChild(frontWheel);
+            car.appendChild(rearWheel);
+            
+            // 跑车动画
+            const duration = 3000 + Math.random() * 2000; // 3-5秒
+            car.style.animation = `car-drive ${duration}ms linear forwards`;
+            
+            document.body.appendChild(car);
+            
+            // 动画结束后移除
+            setTimeout(() => {
+                car.remove();
+            }, duration);
+        }
+        
+        // 显示恭喜特效
+        function showCongrats() {
+            correctTimeEl.textContent = correctTime;
+            congratsModal.style.display = 'flex';
+            
+            // 显示随机特效组合
+            showRandomEffects();
+        }
+        
+        // 显示错误特效
+        function showError() {
+            wrongCorrectTimeEl.textContent = correctTime;
+            errorModal.style.display = 'flex';
+            
+            // 给时钟添加抖动效果
+            clock.classList.add('error-shake');
+            setTimeout(() => {
+                clock.classList.remove('error-shake');
+            }, 500);
+        }
+        
+        // 重置当前游戏（再试一次）
+        function resetCurrentGame() {
+            // 隐藏弹窗
+            errorModal.style.display = 'none';
+            optionsContainer.style.display = 'none';
+            
+            // 重新显示选项
+            generateOptions();
+        }
+        
+        // 开始新游戏（再来一次）
+        function startNewGame() {
+            // 隐藏弹窗
+            congratsModal.style.display = 'none';
+            optionsContainer.style.display = 'none';
+            
+            // 清除所有特效元素
+            document.querySelectorAll('.firework, .firework-particle, .firework-flash, .bird, .rocket, .car').forEach(el => {
+                el.remove();
+            });
+            
+            // 随机设置一个新时间（包括任意分钟）
+            hours = Math.floor(Math.random() * 12) + 1;
+            minutes = Math.floor(Math.random() * 60); // 任意分钟数
+            
+            // 更新时钟显示
+            updateClock();
+        }
+
+        // 拖动逻辑
+        let isDragging = false;
+        let activeHand = null;
+
+        function getClockCenter() {
+            const rect = clock.getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2
+            };
+        }
+
+        function calculateAngle(clientX, clientY) {
+            const center = getClockCenter();
+            const dx = clientX - center.x;
+            const dy = center.y - clientY;
+            let angle = Math.atan2(dx, dy) * (180 / Math.PI);
+            return angle < 0 ? angle + 360 : angle;
+        }
+
+        function startDrag(handType, e) {
+            isDragging = true;
+            activeHand = handType;
+            e.preventDefault();
+        }
+
+        function handleDrag(e) {
+            if (!isDragging || !activeHand) return;
+
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const angle = calculateAngle(clientX, clientY);
+
+            if (activeHand === 'hour') {
+                // 小时指针可以指向任意位置，精确到1小时
+                hours = Math.round(angle / 30) % 12;
+                if (hours === 0) hours = 12;
+            } else if (activeHand === 'minute') {
+                // 分钟指针可以指向任意刻度，精确到1分钟
+                minutes = Math.round(angle / 6) % 60;
+            }
+
+            updateClock();
+        }
+
+        function endDrag() {
+            if (isDragging) { // 只有在确实拖动过的情况下才显示选项
+                generateOptions();
+            }
+            isDragging = false;
+            activeHand = null;
+        }
+
+        // 绑定事件
+        hourHand.addEventListener('mousedown', (e) => startDrag('hour', e));
+        hourHand.addEventListener('touchstart', (e) => startDrag('hour', e));
+        minuteHand.addEventListener('mousedown', (e) => startDrag('minute', e));
+        minuteHand.addEventListener('touchstart', (e) => startDrag('minute', e));
+
+        document.addEventListener('mousemove', handleDrag);
+        document.addEventListener('touchmove', handleDrag);
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
+        document.addEventListener('mouseleave', endDrag);
+        
+        // 按钮事件
+        nextBtn.addEventListener('click', startNewGame);
+        tryAgainBtn.addEventListener('click', resetCurrentGame);
+
+        // 初始化
+        updateClock();
+    </script>
+</body>
+</html>
